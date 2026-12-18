@@ -4,7 +4,7 @@ A mobile-first community marketplace for AAU students to sell, give away, or exc
 
 ## Project status
 
-This repository currently contains the initial directory structure. Application code and runnable setup are not in place yet. The implementation brief in [`doc/Implementation and Task Allocation (Codex Brief).md`](doc/Implementation%20and%20Task%20Allocation%20(Codex%20Brief).md) is the source of truth for requirements, API contracts, ownership, and build order.
+This repository contains the initial development scaffold. Feature implementation is not in place yet. The [SRS](docs/SRS%20Document.md) is the requirements source of truth. The [implementation brief](docs/Implementation%20and%20Task%20Allocation%20(Codex%20Brief).md) defines the build approach, task ownership, API contract, and binding decisions.
 
 ## Planned stack
 
@@ -39,11 +39,18 @@ frontend/
     features/              Feature-specific frontend code
     pages/                 Page components
     app/                   Application shell and routing
-docs/                      Project documentation
-doc/                       Implementation brief and task allocation
+docs/                      SRS and implementation brief
 ```
 
 ## Development
 
-Development commands and environment setup will be documented here when the application and Docker Compose configuration are added. Do not commit secrets; use the forthcoming `.env.example` as the configuration reference.
+### Local development
+
+1. Copy `.env.example` to `.env` and set local values for `POSTGRES_PASSWORD` and `JWT_SECRET_KEY`.
+2. Start the services with `docker compose up --build`.
+3. Open the frontend at `http://localhost:5173`; the API health endpoint is `http://localhost:8000/health`.
+
+The API currently exposes only a health endpoint. Feature routes and database migrations are added in their assigned tasks. Do not commit `.env` or real credentials.
+
+
 
