@@ -9,7 +9,7 @@ CoSc 3091, Group Two, AAU. Audience: Codex (or any coding agent) and the 8 team 
 - Every task lists its requirement IDs. Implement exactly those, with the acceptance criteria from the SRS, and write the tests listed.
 - If something is ambiguous, follow section 2 (Binding decisions). If still unclear, stop and ask; do not invent behavior.
 
-Dates: today is Dec 18, 2026. Alpha deployed Dec 20. Testing Dec 21 to 27. Release candidate Dec 31. Submit Jan 6, 2027.
+Schedule (as of Dec 20, 2026): Alpha target Dec 20. Testing Dec 21 to 27. Release candidate Dec 31. Submit Jan 6, 2027.
 
 ## 1. Product and stack
 
@@ -30,7 +30,7 @@ Out of scope (do not build): payments, delivery, WebSockets (use polling), email
 
 ## 2. Binding decisions (resolve open issues; change only via Solomon)
 
-1. **Area** is a fixed list in table `areas`, seeded by Solomon: Addis Ababa sub-cities (Addis Ketema, Akaki Kality, Arada, Bole, Gulele, Kirkos, Kolfe Keraniyo, Lemi Kura, Lideta, Nifas Silk-Lafto, Yeka) plus AAU campuses (Sidist Kilo, 6 Kilo, 5 Kilo, 4 Kilo, Sefereselam, Lideta, Tikur Anbessa, Commerce, Yared School of Music, and FBE). Users and listings reference `area_id`. (OI-02)
+1. **Area** is a fixed list in table `areas`, seeded by Solomon: Addis Ababa sub-cities (Addis Ketema, Akaki Kality, Arada, Bole, Gulele, Kirkos, Kolfe Keraniyo, Lemi Kura, Lideta, Nifas Silk-Lafto, Yeka) plus AAU campuses (Sidist Kilo, 6 Kilo, 5 Kilo, 4 Kilo, Sefereselam, Lideta, Tikur Ambessa, Commerce, Yared School of Music, and FBE). Users and listings reference `area_id`. (OI-02)
 2. **Images**: local volume in dev; Cloudflare R2 Standard in production behind `storage.save(file) -> path` and `storage.url(path)` in `core/storage.py`. Its current free allowance is 10 GB-month, enough for the SRS's estimated 3 GB pilot requirement; Solomon must configure the account and bucket before Dec 20. (OI-03)
 3. **Exchange completion needs both parties’ confirmation.** Each side sets its confirm flag; when both are true the proposal becomes Completed. Either party may Cancel while Accepted. (OI-04)
 4. **In-app notifications are a Must** (a minimal list plus unread count). Every “inform the user” in the SRS means a call to `notify()`.
@@ -258,7 +258,8 @@ If time runs short, cut in this order: FR-AD-08 dashboard, post and feed (FR-SI-
 
 ## 12. Definition of done (per task)
 
-- Merged to `main` through a reviewed PR (backup reviewer), branch `feature/<task-id>-<name>`.
+- Start from the shared `dev` branch. Make task branches named `feature/<task-id>-<name>` from `dev` and open reviewed PRs back to `dev`; follow the repository's configured PR rules. Solomon coordinates releases from `dev` to `main`.
+- The PR receives the assigned backup review listed in section 3.
 - Meets the SRS acceptance criteria for every listed requirement ID.
 - Tests written and passing (Pytest or Jest), lint clean.
 - OpenAPI output matches section 8; no schema change without an issue.
@@ -276,3 +277,16 @@ If time runs short, cut in this order: FR-AD-08 dashboard, post and feed (FR-SI-
 - Prefer calling the shared services in section 7 over writing similar logic.
 - When a task depends on something not yet merged, code against the stub from S5 and do not reimplement the dependency.
 - Do not add features, endpoints or tables not listed here. Propose them in an issue.
+
+## 15. Contributor onboarding and shared workflow
+
+1. **Use the existing setup.** The directory layout, dependency manifests, CI workflows, and Docker setup are already in the repository. Read and extend those files instead of creating duplicate setup or competing workflows.
+2. **Read `AGENTS.md`.** It contains the current shared instructions for coding agents. Keep shared project context in this brief and `AGENTS.md` so team members and agents work from the same guidance.
+3. **Find task details in `docs/`.** The task allocation, API contract, decisions, and project guidance are in this folder.
+4. **Use the SRS Markdown baseline.** The exported SRS is `docs/SRS Document.md`. A PDF can be added if someone needs it to inspect diagrams or formatting.
+5. **Use the declared dependencies.** Backend dependencies are in `backend/pyproject.toml`; frontend dependencies are in `frontend/package.json`. Do not add `uv.lock` while the dependency set is still changing. Add or update lockfiles when the team settles the dependency-management approach.
+6. **Keep local environment settings local.** Copy `.env.example` to `.env`, set local values, and never commit `.env` or credentials.
+7. **Document changes where they belong.** Put frontend-specific documentation in `frontend/`, backend-specific documentation in `backend/`, and cross-stack, API, or database documentation in `docs/`.
+8. **Docker is recommended, not required.** Docker Desktop or Docker Engine with Compose is useful when supported by a device. If it is unavailable, use the documented local tools for the relevant stack.
+9. **Respect module ownership.** Responsibilities overlap and shared contracts are sensitive. Work within the assigned module; coordinate with its owner before touching shared or cross-module code. For schema or service-signature changes, raise a `contract-change` issue.
+10. **Integrate through `dev`.** Base task branches on `dev` and target PRs to `dev`. Do not push task work directly to `main`; follow the repository's PR rules. Solomon coordinates release merges from `dev` to `main`.
