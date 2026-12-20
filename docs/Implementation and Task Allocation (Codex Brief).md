@@ -1,15 +1,11 @@
 # Implementation and Task Allocation: Community Marketplace Platform
 
-CoSc 3091, Group Two, AAU. Audience: Codex (or any coding agent) and the 8 team members. Source of truth for requirements is the SRS (FR-/NFR- IDs). This brief tells you HOW to build it and WHO builds what.
-
 ## 0. How to use this document
 
 - You are working as ONE named owner at a time. Only edit files inside that owner’s module folders (section 4) unless a task says otherwise.
 - Never change a table, schema or service signature owned by someone else. Open a GitHub issue tagged `contract-change` instead.
 - Every task lists its requirement IDs. Implement exactly those, with the acceptance criteria from the SRS, and write the tests listed.
 - If something is ambiguous, follow section 2 (Binding decisions). If still unclear, stop and ask; do not invent behavior.
-
-Schedule (as of Dec 20, 2026): Alpha target Dec 20. Testing Dec 21 to 27. Release candidate Dec 31. Submit Jan 6, 2027.
 
 ## 1. Product and stack
 
@@ -26,7 +22,7 @@ Web app where users sell, give away, or exchange items, with private messaging, 
 
 The production database host is still to be confirmed. The deployment plan may change if provider limits, availability, cost, or other constraints affect the project.
 
-Out of scope (do not build): payments, delivery, WebSockets (use polling), email or SMS, valuation, recommendations, native apps, multi-party exchanges.
+Out of scope (do not build): payments, delivery, WebSockets (use polling), email or SMS, valuation, recommendations, native apps, multi-party exchanges. We will proceed to these and other selected features in phase II
 
 ## 2. Binding decisions (resolve open issues; change only via Solomon)
 
