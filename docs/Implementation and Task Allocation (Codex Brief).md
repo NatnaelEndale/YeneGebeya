@@ -17,13 +17,14 @@ Web app where users sell, give away, or exchange items, with private messaging, 
 
 | Layer | Choice |
 | --- | --- |
-| Client | React SPA (Vite), JavaScript, mobile-first (360 px minimum) |
-| Server | FastAPI, Python 3.11+, Pydantic v2, SQLAlchemy 2.x ORM |
-| DB | PostgreSQL 15+, Alembic migrations |
+| Frontend languages and libraries | JavaScript; React single-page application built with Vite. Jest and React Testing Library for frontend tests. Mobile-first (360 px minimum). |
+| Backend languages and libraries | Python 3.11+; FastAPI, Pydantic v2, SQLAlchemy 2.x ORM. Pytest for backend tests. |
+| Database | PostgreSQL 15+; Alembic for database migrations. |
 | Auth | JWT bearer token, 24 h expiry, bcrypt or Argon2 hashing |
-| Infra | Docker Compose (one command starts everything), free-tier host |
-| Tests | Pytest (backend), Jest and React Testing Library (frontend) |
-| Style | PEP 8 (ruff/flake8), ESLint and Prettier |
+| Local development | Docker Compose to run the local stack. Team members should install Docker Desktop or Docker Engine with the Compose plugin. |
+| Planned deployment | Vercel for the frontend and Render for the backend. This is the current plan and may be reconsidered as deployment constraints and requirements become clearer. |
+
+The production database and image-storage hosting choices will be confirmed during deployment planning. The deployment plan may change if provider limits, availability, cost, or other constraints affect the project.
 
 Out of scope (do not build): payments, delivery, WebSockets (use polling), email or SMS, valuation, recommendations, native apps, multi-party exchanges.
 
