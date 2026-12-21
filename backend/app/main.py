@@ -1,6 +1,10 @@
 from fastapi import FastAPI
 
+from app.modules.messaging.router import router as messaging_router
+
 app = FastAPI(title="YeneGebeya API", version="0.1.0")
+
+app.include_router(messaging_router, prefix="/api/v1")
 
 
 @app.get("/health", tags=["health"])
