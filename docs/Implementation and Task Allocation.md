@@ -20,7 +20,7 @@ Web app where users sell, give away, or exchange items, with private messaging, 
 | Local development | Docker Compose to run the local stack. Team members should install Docker Desktop or Docker Engine with the Compose plugin. |
 | Planned deployment | Vercel for the frontend and Render for the backend. This is the current plan and may be reconsidered as deployment constraints and requirements become clearer. |
 
-The production database host is still to be confirmed. The deployment plan may change if provider limits, availability, cost, or other constraints affect the project.
+The shared development and integration database is currently hosted on Render. The production database host and service tier are still to be confirmed. The deployment plan may change if provider limits, availability, cost, or other constraints affect the project.
 
 Out of scope (do not build): payments, delivery, WebSockets (use polling), email or SMS, valuation, recommendations, native apps, multi-party exchanges. We will proceed to these and other selected features in phase II
 
@@ -85,29 +85,15 @@ Layer rules inside a module:
 - `service.py`: business rules. The only file other modules may import from.
 - Other modules may read another module’s tables (foreign keys, joins) but must NEVER write to them. Call that module’s service function.
 
-## 5. Database schema (Solomon creates the initial Alembic migration for all tables)
+## 5. Database schema
 
-All ids are integer primary keys. All timestamps are UTC `timestamptz`. Soft-deleted rows use `removed = true`.
+`database/schema.sql` is the initial PostgreSQL DDL baseline. The initial Alembic revision is `backend/alembic/versions/20261220_0001_initial_schema.py`; it has been applied to the shared Render development database. The SQL file defines 15 application tables and the `user_activity` view. The SRS lists 13 logical product entities; `areas` and `admin_actions` are supporting tables in the physical schema.
 
-| Table | Owner | Columns |
-| --- | --- | --- |
-| `areas` | Natnael | id, name (unique), active |
-| `categories` | Natnael | id, name (unique), active |
-| `users` | Natnael | id, full\_name, display\_name, email (unique), password\_hash, photo\_path, bio (300), area\_id FK, role (`user`/`admin`), status (`active`/`suspended`), suspension\_reason, created\_at |
-| `reports` | Natnael | id, reporter\_id FK, target\_type (`listing`/`user`/`post`/`comment`), target\_id, reason (`spam`/`prohibited_item`/`scam_fraud`/`offensive`/`other`), details (500), status (`open`/`resolved`/`dismissed`), handled\_by FK, action\_taken, handled\_at, created\_at |
-| `admin_actions` | Natnael | id, admin\_id FK, action, target\_type, target\_id, reason, created\_at |
-| `listings` | Simretemedhn | id, owner\_id FK, title (100), description (2000), category\_id FK, condition (`new`/`like_new`/`good`/`fair`), type (`sale`/`giveaway`/`exchange`), price numeric(12,2) null, wanted\_description (500) null, area\_id FK, status (`available`/`reserved`/`unavailable`), closed\_reason null, removed bool, created\_at, updated\_at |
-| `listing_images` | Simretemedhn | id, listing\_id FK, file\_path, thumb\_path, display\_order |
-| `giveaway_interests` | Semira | id, listing\_id FK, user\_id FK, note (300), selected bool, created\_at; unique (listing\_id, user\_id) |
-| `exchange_proposals` | Zufan | id, target\_listing\_id FK, proposer\_id FK, message (500), status (`pending`/`accepted`/`rejected`/`withdrawn`/`closed`/`completed`/`cancelled`), proposer\_confirmed bool, owner\_confirmed bool, created\_at, updated\_at |
-| `exchange_offer_items` | Zufan | proposal\_id FK, listing\_id FK; composite PK |
-| `conversations` | Yostina | id, user\_a\_id, user\_b\_id (always a < b), listing\_id FK null, last\_message\_at; unique (user\_a\_id, user\_b\_id, listing\_id) |
-| `messages` | Yostina | id, conversation\_id FK, sender\_id FK, body (2000), sent\_at, read\_at null |
-| `notifications` | Yostina | id, recipient\_id FK, type, link, read bool, created\_at |
-| `posts` | Kedist | id, author\_id FK, body (2000), image\_path null, removed bool, created\_at |
-| `comments` | Kedist | id, author\_id FK, listing\_id null, post\_id null (CHECK exactly one set), body (500), removed bool, created\_at |
+The SQL file is the source for table names, column types, defaults, foreign keys, constraints, indexes, triggers, and the view. It also records module ownership. The schema uses integer identity keys for `areas` and `categories`, bigint identity keys for user and activity records, `timestamptz` timestamps, and soft deletion for public content where specified.
 
-Indexes: listings (status, type, category\_id, area\_id, created\_at desc), listings full-text or trigram on title and description, messages (conversation\_id, sent\_at), notifications (recipient\_id, read), reports (status, created\_at).
+Treat the initial migration and its SQL baseline as immutable after application. Schema changes require a new Alembic revision and a `contract-change` issue when they affect an owned table or shared service contract. Apply migrations with `python -m alembic upgrade head` from `backend/`.
+
+The Python setup files for the database connection and Alembic migrations (`backend/app/core/database.py`, `backend/alembic/env.py`, and the migration revision) are an initial working setup. Solomon will improve them as part of the shared foundation and integration work. Other members can focus on their assigned tasks and do not need to refactor these files.
 
 ## 6. State machines (enforce in services, never in the UI only)
 
@@ -132,25 +118,11 @@ Indexes: listings (status, type, category\_id, area\_id, created\_at desc), list
 
 ## 8. API contract
 
-Base path `/api/v1`. JSON. Lists use `?page=1&page_size=20`. Auth routes marked (U) need `require_user`, (A) need `require_admin`, (O) need ownership checked in the service.
+[`docs/openapi.json`](openapi.json) is the authoritative OpenAPI 3.1 contract. It defines paths and methods, parameters, request and response bodies, status codes, bearer authentication, and the shared error envelope. The base path is `/api/v1`; list endpoints use `page` and `page_size` where specified. The contract is reviewed with the feature owners and changed through a reviewed PR. Do not maintain a second endpoint list here.
 
-**users (Natnael)** `POST /auth/register`, `POST /auth/login`, `POST /auth/logout` (U), `GET /users/{id}` (public, no email), `GET /me` (U), `PUT /me` (U), `PUT /me/password` (U), `GET /areas`, `GET /categories`
+Feature ownership follows section 3: Natnael owns users and admin; Simretemedhn owns listings; Lawgaw owns marketplace; Semira owns giveaways; Zufan owns exchanges; Yostina owns messaging and notifications; Kedist owns social features. Each owner implements their assigned operations from the OpenAPI contract and checks ownership and roles on the server. The business state rules in sections 6 and 7 still apply.
 
-**listings (Simretemedhn)** `POST /listings` (U), `PUT /listings/{id}` (O), `DELETE /listings/{id}` (O), `POST /listings/{id}/images` (O), `DELETE /listings/{id}/images/{image_id}` (O), `POST /listings/{id}/status` (O; allowed: mark sold, withdraw, available to unavailable only), `GET /me/listings` (U)
-
-**marketplace (Lawgaw)** `GET /listings` (public; params `q`, `category_id`, `condition`, `type`, `area_id`, `page`), `GET /listings/{id}` (public detail: images, fields, owner card, plus `viewer_actions` flags the frontend uses to render the right action panel)
-
-**giveaways (Semira)** `POST /listings/{id}/interest` (U), `DELETE /listings/{id}/interest` (U), `GET /listings/{id}/interests` (O), `POST /listings/{id}/select-recipient` (O, body `user_id`), `POST /listings/{id}/handover` (O), `POST /listings/{id}/cancel-selection` (O)
-
-**exchanges (Zufan)** `POST /exchanges` (U; body target\_listing\_id, offered\_listing\_ids 1..5, message), `GET /exchanges?box=sent|received` (U), `GET /exchanges/{id}` (U, participants only), `POST /exchanges/{id}/accept|reject|withdraw|confirm|cancel` (participant rules per FR-EX)
-
-**messaging (Yostina)** `POST /conversations` (U; body listing\_id; get-or-create), `GET /conversations` (U), `GET /conversations/{id}/messages?after_id=` (U, participants only; marks read), `POST /conversations/{id}/messages` (U), `GET /notifications` (U), `POST /notifications/{id}/read` (U), `POST /notifications/read-all` (U), `GET /notifications/unread-count` (U)
-
-**social (Kedist)** `GET /listings/{id}/comments`, `POST /listings/{id}/comments` (U), `DELETE /comments/{id}` (author, or listing owner for listing comments), `GET /posts`, `POST /posts` (U), `DELETE /posts/{id}` (author), `GET /posts/{id}/comments`, `POST /posts/{id}/comments` (U)
-
-**admin (Natnael)** `POST /reports` (U), `GET /admin/reports?status=open` (A), `POST /admin/reports/{id}/remove|dismiss` (A), `POST /admin/users/{id}/suspend|reinstate` (A), `POST|PUT /admin/categories`, `GET /admin/actions` (A)
-
-Polling: the client fetches `GET /conversations/{id}/messages?after_id=<last>` every 10 s or less while a conversation is open, and `unread-count` every 30 s.
+The frontend client is generated from `docs/openapi.json` as part of S5. Polling behavior is defined by the contract and SRS; while a conversation is open, fetch new messages every 10 seconds or less and the unread count every 30 seconds.
 
 ## 9. Frontend rules
 
@@ -173,9 +145,9 @@ Each task has an ID, an owner, a clear result, and any task it depends on. Codin
 | --- | --- | --- |
 | S1 | **Complete:** set up the repository layout, local Docker setup, example settings, README, agent guidance, and CI workflow | none |
 | S2 | Set up shared backend basics: application settings, database connection, standard error messages, transaction helper, local image storage, and browser access settings | S1 |
-| S3 | Define the agreed database tables and create the first migration that builds them | S1 |
+| S3 | **Complete:** define the agreed database tables and create and apply the first migration | S1 |
 | S4 | Add starter data: areas, categories, one admin account, demo users, and demo listings | S3 |
-| S5 | Agree with each owner on what data every endpoint receives and returns; provide temporary endpoints, publish the API description, and generate the frontend API client | S2, S3 |
+| S5 | Review the published OpenAPI contract with each owner, provide temporary endpoints, and generate the frontend API client | S2, S3 |
 | S6 | Bring the parts together; deploy the alpha; set up HTTPS, daily database backups and a restore rehearsal, an uptime check, and a local Docker demo fallback | all feature and shared-service tasks |
 
 ### Natnael: users and admin
@@ -252,8 +224,8 @@ The page inventory in `frontend/src/pages/README.md` lists additional states tha
 
 The arrows below mean “finish the item on the left before starting the item on the right.” Tasks in the same group can proceed at the same time when their listed dependencies are met.
 
-1. **Already complete:** S1 (common repository setup) and the shared Figma design.
-2. **Start in parallel:** Solomon starts S2 and S3. Kedist can continue K4; Zufan can start E6; Lawgaw can review M4; Semira can start D1 because the Figma design is complete.
+1. **Already complete:** S1 (common repository setup), S3 (initial database schema and migration), and the shared Figma design.
+2. **Start in parallel:** Solomon continues S2. Kedist can continue K4; Zufan can start E6; Lawgaw can review M4; Semira can start D1 because the Figma design is complete.
 3. **After S2 and S3:** Solomon starts S5 and S4; Natnael starts N1. After S3 alone, Simretemedhn can start L3 and Yostina can start Y2. S5 requires agreeing with each owner on what each API receives and returns.
 4. **After N1:** Natnael publishes N2. After N2, Natnael can do N3-N5, Simretemedhn can do L1, Yostina can do Y1, and Kedist can do K2. Simretemedhn can also do L2 after S2. These can proceed in parallel.
 5. **After L1:** Lawgaw can do M1 and M2; Semira can do G1; Zufan can do E1; Kedist can do K1. Simretemedhn can do L4 after L3. Semira's G2 and Zufan's E2 can start after both L3 and Y2.
@@ -268,7 +240,7 @@ If time runs short, cut in this order: FR-AD-08 dashboard, post and feed (FR-SI-
 - The PR receives the assigned backup review listed in section 3.
 - Meets the SRS acceptance criteria for every listed requirement ID.
 - Tests written and passing (Pytest or Jest), lint clean.
-- OpenAPI output matches section 8; no schema change without an issue.
+- Backend routes match `docs/openapi.json`; no schema change without an issue.
 - Migration included if the schema changed (one migration at a time, never edit merged ones, rebase before generating).
 - No secrets in the repo, input validated server-side, ownership or role check on every protected endpoint.
 
