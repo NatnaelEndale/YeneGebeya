@@ -20,6 +20,7 @@ package-dir = {"" = "."}
 
 [project.optional-dependencies]
 dev = [
+    "httpx>=0.27,<1.0",
     "pytest>=8.0,<9.0",
     "ruff>=0.6,<1.0",
 ]
