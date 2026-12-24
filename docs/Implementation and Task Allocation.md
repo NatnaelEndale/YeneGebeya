@@ -26,7 +26,7 @@ Out of scope (do not build): payments, delivery, WebSockets (use polling), email
 
 ## 2. Binding decisions (resolve open issues; change only via Solomon)
 
-1. **Area** is a fixed list in table `areas`, seeded by Solomon: Addis Ababa sub-cities (Addis Ketema, Akaki Kality, Arada, Bole, Gulele, Kirkos, Kolfe Keraniyo, Lemi Kura, Lideta, Nifas Silk-Lafto, Yeka) plus AAU campuses (Sidist Kilo, 6 Kilo, 5 Kilo, 4 Kilo, Sefereselam, Lideta, Tikur Ambessa, Commerce, Yared School of Music, and FBE). Users and listings reference `area_id`. (OI-02)
+1. **Area** is a fixed list in table `areas`
 2. **Images**: local volume in dev; Cloudflare R2 Standard in production behind `storage.save(file) -> path` and `storage.url(path)` in `core/storage.py`. Its current free allowance is 10 GB-month, enough for the SRS's estimated 3 GB pilot requirement; Solomon must configure the account and bucket before production deployment. (OI-03)
 3. **Exchange completion needs both parties’ confirmation.** Each side sets its confirm flag; when both are true the proposal becomes Completed. Either party may Cancel while Accepted. (OI-04)
 4. **In-app notifications are a Must** (a minimal list plus unread count). Every “inform the user” in the SRS means a call to `notify()`.
