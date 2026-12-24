@@ -19,13 +19,16 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 
 
-@pytest.mark.skip(reason="Pending S2 (core/tx), L3 (set_listing_status), and E2 (exchanges)")
+@pytest.mark.skip(
+    reason="Pending S2 (core/tx), L3 (set_listing_status), and E2 (exchanges)"
+)
 def test_concurrent_accept_same_target_only_one_succeeds():
     """Two accepts on competing proposals for the same target listing.
 
     Setup (PostgreSQL required for SELECT ... FOR UPDATE):
         1. Create users A (owner), B (proposer 1), C (proposer 2).
-        2. Create exchange listings: target_a (owner A), item_b (owner B), item_c (owner C).
+        2. Create exchange listings: target_a (owner A), item_b (owner B),
+           and item_c (owner C).
         3. Create pending proposals:
            - p1: B offers [item_b] for target_a
            - p2: C offers [item_c] for target_a
@@ -44,7 +47,9 @@ def test_concurrent_accept_same_target_only_one_succeeds():
         raise AssertionError("Wire to real PostgreSQL sessions after E2 merges")
 
 
-@pytest.mark.skip(reason="Pending S2 (core/tx), L3 (set_listing_status), and E2 (exchanges)")
+@pytest.mark.skip(
+    reason="Pending S2 (core/tx), L3 (set_listing_status), and E2 (exchanges)"
+)
 def test_concurrent_accept_overlapping_offered_items_no_deadlock():
     """Two owners accept competing proposals that share an offered listing.
 
