@@ -4,15 +4,11 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 
+from app.modules.messaging.schemas import OwnerCard
+
+
 class InterestIn(BaseModel):
     note: str | None = Field(default=None, max_length=300)
-
-
-class OwnerCard(BaseModel):
-    id: int
-    display_name: str
-    photo_url: str | None
-    area: str | None
 
 
 class InterestOut(BaseModel):
