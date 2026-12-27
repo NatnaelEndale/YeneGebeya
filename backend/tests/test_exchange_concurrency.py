@@ -1,4 +1,4 @@
-"""Concurrency test blueprint for simultaneous exchange acceptance (E6).
+"""Concurrency tests for simultaneous exchange acceptance (E6).
 
 Requirements:
     - FR-EX-05: Accepting a proposal reserves target + offered listings and
@@ -7,66 +7,153 @@ Requirements:
       touching the same listing must not both succeed or deadlock.
     - BR-03 / BR-04: At most one accepted proposal per target listing; rows
       are locked with SELECT ... FOR UPDATE in ascending listing id order.
-
-Status:
-    Skipped until core transactions (S2), set_listing_status (L3), and the
-    exchanges service/router (E2) are merged. Remove the skip marker and wire
-    the fixtures to the PostgreSQL test database once those modules land.
 """
 
+from __future__ import annotations
+
+import os
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from threading import Barrier
 
 import pytest
+from sqlalchemy import create_engine, inspect, text
+from sqlalchemy.orm import sessionmaker
+
+from app.core.database import _database_url
+from app.core.tx import transaction
+from app.modules.exchanges.errors import InvalidTransition
+from app.modules.exchanges.schemas import ProposalCreate
+from app.modules.exchanges.service import accept_proposal, create_proposal
+
+TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
+SCHEMA_SQL = Path(__file__).resolve().parents[2] / "database" / "schema.sql"
 
 
-@pytest.mark.skip(
-    reason="Pending S2 (core/tx), L3 (set_listing_status), and E2 (exchanges)"
-)
-def test_concurrent_accept_same_target_only_one_succeeds():
-    """Two accepts on competing proposals for the same target listing.
-
-    Setup (PostgreSQL required for SELECT ... FOR UPDATE):
-        1. Create users A (owner), B (proposer 1), C (proposer 2).
-        2. Create exchange listings: target_a (owner A), item_b (owner B),
-           and item_c (owner C).
-        3. Create pending proposals:
-           - p1: B offers [item_b] for target_a
-           - p2: C offers [item_c] for target_a
-        4. Use a Barrier(2) inside ThreadPoolExecutor(max_workers=2) so both
-           accept calls hit the database concurrently on separate sessions.
-
-    Expected:
-        - Exactly one call returns success (status='accepted').
-        - The other call fails with a conflict error (HTTP 409) and rolls back.
-        - target_a and the winning offered item have status='reserved'.
-        - The losing offered item remains status='available'.
-        - The losing proposal has status='closed'.
-        - Affected users receive the appropriate notifications.
-    """
-    with ThreadPoolExecutor(max_workers=2):
-        raise AssertionError("Wire to real PostgreSQL sessions after E2 merges")
+@pytest.fixture
+def pg_session_factory():
+    if not TEST_DATABASE_URL:
+        pytest.skip("Set TEST_DATABASE_URL to a PostgreSQL 15+ test database")
+    engine = create_engine(_database_url(TEST_DATABASE_URL), pool_size=4)
+    with engine.begin() as conn:
+        if not inspect(conn).has_table("exchange_proposals"):
+            sql = SCHEMA_SQL.read_text(encoding="utf-8").replace("%", "%%")
+            conn.exec_driver_sql(sql)
+    factory = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+    yield factory
+    # Clean up rows created by concurrency tests (commits are real across threads).
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "TRUNCATE notifications, exchange_offer_items, exchange_proposals, "
+                "listings, users, areas, categories RESTART IDENTITY CASCADE"
+            )
+        )
+    engine.dispose()
 
 
-@pytest.mark.skip(
-    reason="Pending S2 (core/tx), L3 (set_listing_status), and E2 (exchanges)"
-)
-def test_concurrent_accept_overlapping_offered_items_no_deadlock():
-    """Two owners accept competing proposals that share an offered listing.
+def _seed_user(db, area_id: int, email: str) -> int:
+    return db.execute(
+        text(
+            "INSERT INTO users (full_name, display_name, email, password_hash, area_id) "
+            "VALUES ('Test User', 'Test User', :email, 'x', :area) RETURNING id"
+        ),
+        {"email": email, "area": area_id},
+    ).scalar_one()
 
-    Setup (PostgreSQL required for SELECT ... FOR UPDATE):
-        1. Listing order must be acquired in ascending listing.id order to
-           prevent deadlocks when proposals lock overlapping sets of listings.
-        2. User A owns target_1, User B owns target_2, User C owns shared_item.
-        3. p1: C offers [shared_item] for target_1 (accepted by A).
-        4. p2: C offers [shared_item] for target_2 (accepted by B).
-        5. Execute both accepts concurrently with separate DB sessions.
 
-    Expected:
-        - No database deadlock exception occurs.
-        - Exactly one proposal becomes 'accepted' and the other is 'closed' or
-          rejected with HTTP 409.
-        - shared_item is 'reserved'; only the winning target is 'reserved';
-          the losing target stays 'available'.
-    """
-    with ThreadPoolExecutor(max_workers=2):
-        raise AssertionError("Wire to real PostgreSQL sessions after E2 merges")
+def _seed_listing(db, owner_id: int, area_id: int, cat_id: int, title: str) -> int:
+    return db.execute(
+        text(
+            "INSERT INTO listings (owner_id, title, description, category_id, "
+            "condition, type, wanted_description, area_id) "
+            "VALUES (:owner, :title, 'Exchange item description.', :cat, 'good', "
+            "'exchange', 'Anything useful', :area) RETURNING id"
+        ),
+        {"owner": owner_id, "title": title, "cat": cat_id, "area": area_id},
+    ).scalar_one()
+
+
+def test_concurrent_accept_same_target_only_one_succeeds(pg_session_factory):
+    with pg_session_factory() as db:
+        area_id = db.execute(
+            text("INSERT INTO areas (name) VALUES ('Conc Area') RETURNING id")
+        ).scalar_one()
+        cat_id = db.execute(
+            text("INSERT INTO categories (name) VALUES ('Conc Cat') RETURNING id")
+        ).scalar_one()
+        u_a = _seed_user(db, area_id, "conc-a@example.com")
+        u_b = _seed_user(db, area_id, "conc-b@example.com")
+        u_c = _seed_user(db, area_id, "conc-c@example.com")
+        target_a = _seed_listing(db, u_a, area_id, cat_id, "Target A")
+        item_b = _seed_listing(db, u_b, area_id, cat_id, "Item B")
+        item_c = _seed_listing(db, u_c, area_id, cat_id, "Item C")
+        p1 = create_proposal(
+            db, u_b, ProposalCreate(target_listing_id=target_a, offered_listing_ids=[item_b])
+        )
+        p2 = create_proposal(
+            db, u_c, ProposalCreate(target_listing_id=target_a, offered_listing_ids=[item_c])
+        )
+        db.commit()
+
+    barrier = Barrier(2)
+
+    def worker(prop_id: int) -> str:
+        with pg_session_factory() as session:
+            barrier.wait(timeout=5)
+            try:
+                with transaction(session):
+                    accept_proposal(session, u_a, prop_id)
+                return "accepted"
+            except InvalidTransition:
+                return "conflict"
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(worker, [p1.id, p2.id]))
+
+    assert sorted(results) == ["accepted", "conflict"]
+
+
+def test_concurrent_accept_overlapping_offered_items_no_deadlock(pg_session_factory):
+    with pg_session_factory() as db:
+        area_id = db.execute(
+            text("INSERT INTO areas (name) VALUES ('Conc Area 2') RETURNING id")
+        ).scalar_one()
+        cat_id = db.execute(
+            text("INSERT INTO categories (name) VALUES ('Conc Cat 2') RETURNING id")
+        ).scalar_one()
+        u_a = _seed_user(db, area_id, "conc2-a@example.com")
+        u_b = _seed_user(db, area_id, "conc2-b@example.com")
+        u_c = _seed_user(db, area_id, "conc2-c@example.com")
+        target_1 = _seed_listing(db, u_a, area_id, cat_id, "Target 1")
+        target_2 = _seed_listing(db, u_b, area_id, cat_id, "Target 2")
+        shared_item = _seed_listing(db, u_c, area_id, cat_id, "Shared Item")
+        p1 = create_proposal(
+            db,
+            u_c,
+            ProposalCreate(target_listing_id=target_1, offered_listing_ids=[shared_item]),
+        )
+        p2 = create_proposal(
+            db,
+            u_c,
+            ProposalCreate(target_listing_id=target_2, offered_listing_ids=[shared_item]),
+        )
+        db.commit()
+
+    barrier = Barrier(2)
+
+    def worker(args: tuple[int, int]) -> str:
+        owner_id, prop_id = args
+        with pg_session_factory() as session:
+            barrier.wait(timeout=5)
+            try:
+                with transaction(session):
+                    accept_proposal(session, owner_id, prop_id)
+                return "accepted"
+            except InvalidTransition:
+                return "conflict"
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(worker, [(u_a, p1.id), (u_b, p2.id)]))
+
+    assert sorted(results) == ["accepted", "conflict"]
