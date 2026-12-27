@@ -1,10 +1,8 @@
-from pathlib import Path
-
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
 
+from app.core import storage
 from app.core.bootstrap_routes import router as bootstrap_router
 from app.core.security import auth_settings
 from app.modules.exchanges.router import router as exchanges_router
@@ -48,14 +46,20 @@ app.include_router(messaging_router, prefix="/api/v1")
 app.include_router(giveaways_router, prefix="/api/v1")
 app.include_router(social_router, prefix="/api/v1")
 
-try:
-    media_dir = Path(auth_settings.local_storage_dir)
-    media_dir.mkdir(parents=True, exist_ok=True)
-except OSError:
-    media_dir = Path("./uploads")
-    media_dir.mkdir(parents=True, exist_ok=True)
-
-app.mount("/media", StaticFiles(directory=str(media_dir)), name="media")
+@app.get("/media/{file_path:path}", tags=["media"], include_in_schema=False)
+def serve_media(file_path: str) -> Response:
+    found = storage.read_bytes(file_path)
+    if found is None:
+        raise HTTPException(
+            status_code=404,
+            detail={"code": "NOT_FOUND", "message": "Media file not found."},
+        )
+    data, content_type = found
+    return Response(
+        content=data,
+        media_type=content_type,
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
 
 
 @app.get("/health", tags=["health"])
