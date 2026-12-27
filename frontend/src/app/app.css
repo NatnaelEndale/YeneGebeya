@@ -217,36 +217,66 @@
 }
 
 .app-footer {
-  margin-top: var(--yg-space-6, 1.5rem);
-  padding-top: var(--yg-space-4, 1rem);
-  border-top: 1px solid var(--yg-border, #e4ded3);
+  margin-top: var(--yg-space-8, 2rem);
+  padding: var(--yg-space-6, 1.5rem);
+  background: var(--yg-surface, #fff);
+  border: 1px solid var(--yg-border, #e4ded3);
+  border-radius: var(--yg-radius-lg, 1.25rem);
   display: grid;
-  gap: var(--yg-space-3, 0.75rem);
+  gap: var(--yg-space-5, 1.25rem);
 }
 
-.app-footer-inner {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: var(--yg-space-3, 0.75rem);
+.app-footer-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) repeat(2, minmax(0, 1fr));
+  gap: var(--yg-space-6, 1.5rem);
 }
 
-.app-footer-brand {
-  color: var(--yg-primary, #b4411f);
-  font-size: 1rem;
+@media (max-width: 40rem) {
+  .app-footer-grid {
+    grid-template-columns: 1fr;
+    gap: var(--yg-space-4, 1rem);
+  }
+}
+
+.app-footer-col {
+  display: grid;
+  gap: var(--yg-space-2, 0.5rem);
+  align-content: start;
+}
+
+.app-footer-heading {
+  margin: 0;
+  font-size: var(--yg-font-size-xs, 0.75rem);
+  font-weight: var(--yg-font-weight-bold, 700);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--yg-text, #1b1b1f);
 }
 
 .app-footer-tagline {
   margin: 0.25rem 0 0;
   color: var(--yg-text-secondary, #5b5b63);
   font-size: var(--yg-font-size-sm, 0.875rem);
+  line-height: 1.5;
+  max-width: 34ch;
+}
+
+.app-footer-safety {
+  margin: 0.25rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--yg-radius-sm, 0.5rem);
+  background: var(--yg-exchange-bg-alt, #fff7e6);
+  color: var(--yg-exchange-text, #5a3d00);
+  font-size: var(--yg-font-size-xs, 0.75rem);
+  line-height: 1.4;
+  max-width: 38ch;
 }
 
 .app-footer-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--yg-space-3, 0.75rem);
+  display: grid;
+  gap: 0.45rem;
+  justify-items: start;
 }
 
 .app-footer-link {
@@ -257,10 +287,22 @@
   color: var(--yg-text-secondary, #5b5b63);
   font-size: var(--yg-font-size-sm, 0.875rem);
   cursor: pointer;
+  text-align: left;
+  transition: color 120ms ease;
 }
 
 .app-footer-link:hover {
   color: var(--yg-primary, #b4411f);
+}
+
+.app-footer-bottom {
+  padding-top: var(--yg-space-4, 1rem);
+  border-top: 1px solid var(--yg-border-alt, #ece7dc);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--yg-space-2, 0.5rem);
 }
 
 .app-footer-copy {

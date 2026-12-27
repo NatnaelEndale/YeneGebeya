@@ -662,60 +662,125 @@ export default function App() {
           )}
 
           <footer className="app-footer">
-            <div className="app-footer-inner">
-              <div>
-                <span className="app-brand" style={{ fontSize: "1.05rem", cursor: "default" }}>
+            <div className="app-footer-grid">
+              <div className="app-footer-col">
+                <span className="app-brand" style={{ fontSize: "1.1rem", cursor: "default" }}>
                   <img
                     src="/favicon.png"
                     alt=""
                     className="app-brand-icon"
-                    style={{ width: 24, height: 24, borderRadius: 6 }}
+                    style={{ width: 26, height: 26, borderRadius: 6 }}
                   />
                   <span>
                     Yene<span className="app-brand-accent">Gebeya</span>
                   </span>
                 </span>
                 <p className="app-footer-tagline">
-                  Buy, give away, and exchange items safely in your community.
+                  Buy, give away, and exchange items safely with people in your community.
+                </p>
+                <p className="app-footer-safety">
+                  Meet in a public place and inspect items before handing over cash or swapping.
                 </p>
               </div>
-              <nav className="app-footer-links" aria-label="Footer navigation">
-                <button
-                  type="button"
-                  className="app-footer-link"
-                  onClick={() => {
-                    setView("browse");
-                    setBrowseVersion((v) => v + 1);
-                  }}
-                >
-                  Browse
-                </button>
-                <button
-                  type="button"
-                  className="app-footer-link"
-                  onClick={() => setView("community")}
-                >
-                  Community
-                </button>
-                <button
-                  type="button"
-                  className="app-footer-link"
-                  onClick={() => {
-                    if (!isAuthenticated) {
-                      requireLogin();
-                      return;
-                    }
-                    setEditingListing(null);
-                    setFormOpen(true);
-                  }}
-                >
-                  Post an item
-                </button>
-              </nav>
+
+              <div className="app-footer-col">
+                <h3 className="app-footer-heading">Explore</h3>
+                <nav className="app-footer-links" aria-label="Explore links">
+                  <button
+                    type="button"
+                    className="app-footer-link"
+                    onClick={() => {
+                      setView("browse");
+                      setBrowseVersion((v) => v + 1);
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                  >
+                    Browse marketplace
+                  </button>
+                  <button
+                    type="button"
+                    className="app-footer-link"
+                    onClick={() => {
+                      setView("community");
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                  >
+                    Community feed
+                  </button>
+                  <button
+                    type="button"
+                    className="app-footer-link"
+                    onClick={() => {
+                      if (!isAuthenticated) {
+                        requireLogin();
+                        return;
+                      }
+                      setEditingListing(null);
+                      setFormOpen(true);
+                    }}
+                  >
+                    Post an item
+                  </button>
+                </nav>
+              </div>
+
+              <div className="app-footer-col">
+                <h3 className="app-footer-heading">Account</h3>
+                <nav className="app-footer-links" aria-label="Account links">
+                  <button
+                    type="button"
+                    className="app-footer-link"
+                    onClick={() => {
+                      if (!isAuthenticated) {
+                        requireLogin();
+                        return;
+                      }
+                      setView("my-listings");
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                  >
+                    My listings
+                  </button>
+                  <button
+                    type="button"
+                    className="app-footer-link"
+                    onClick={() => {
+                      if (!isAuthenticated) {
+                        requireLogin();
+                        return;
+                      }
+                      setView("exchanges");
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                  >
+                    Exchanges
+                  </button>
+                  <button
+                    type="button"
+                    className="app-footer-link"
+                    onClick={() => {
+                      if (!isAuthenticated) {
+                        requireLogin();
+                        return;
+                      }
+                      setView("messages");
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                  >
+                    Messages &amp; alerts
+                  </button>
+                </nav>
+              </div>
             </div>
-            <p className="app-footer-copy">
-              © {new Date().getFullYear()} YeneGebeya Community Marketplace
-            </p>
+
+            <div className="app-footer-bottom">
+              <p className="app-footer-copy">
+                © {new Date().getFullYear()} YeneGebeya Community Marketplace
+              </p>
+              <p className="app-footer-copy">
+                Built for local buying, giving away, and swapping
+              </p>
+            </div>
           </footer>
         </div>
       </Layout>
