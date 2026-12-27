@@ -1,0 +1,301 @@
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--yg-space-3, 0.75rem);
+  max-width: 72rem;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.app-brand {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 1.4rem;
+  font-weight: var(--yg-font-weight-bold, 700);
+  color: var(--yg-text, #1b1b1f);
+  letter-spacing: -0.02em;
+  cursor: pointer;
+}
+
+.app-brand-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex: none;
+}
+
+.app-brand-accent {
+  color: #d12224;
+}
+
+.app-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--yg-space-2, 0.5rem);
+  align-items: center;
+}
+
+.app-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--yg-space-4, 1rem);
+  align-items: center;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0 var(--yg-space-4, 1rem);
+}
+
+.app-tab {
+  appearance: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--yg-text-secondary, #5b5b63);
+  padding: 0.75rem 0.25rem;
+  font-size: 0.95rem;
+  font-weight: var(--yg-font-weight-medium, 500);
+  cursor: pointer;
+}
+
+.app-tab:hover {
+  color: var(--yg-text, #1b1b1f);
+}
+
+.app-tab--active {
+  color: var(--yg-primary, #b4411f);
+  border-bottom-color: var(--yg-primary, #b4411f);
+  font-weight: var(--yg-font-weight-semibold, 600);
+}
+
+.app-bottom-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  height: 4.5rem;
+  padding: 0 0.5rem;
+}
+
+.app-bottom-tab {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--yg-text-secondary, #5b5b63);
+  font-size: 0.85rem;
+  font-weight: var(--yg-font-weight-medium, 500);
+  padding: 0.5rem 0.65rem;
+  cursor: pointer;
+}
+
+.app-bottom-tab--active {
+  color: var(--yg-primary, #b4411f);
+  font-weight: var(--yg-font-weight-semibold, 600);
+}
+
+.app-bottom-post {
+  appearance: none;
+  border: 0;
+  background: var(--yg-primary, #b4411f);
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 0.6rem 1.15rem;
+  font-size: 0.9rem;
+  font-weight: var(--yg-font-weight-semibold, 600);
+  cursor: pointer;
+}
+
+@media (max-width: 47.99rem) {
+  .yg-layout__navigation {
+    display: none;
+  }
+}
+
+@media (min-width: 48rem) {
+  .yg-layout__bottom-navigation {
+    display: none;
+  }
+}
+
+.app-stack {
+  display: grid;
+  gap: var(--yg-space-4, 1rem);
+  max-width: 960px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.app-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--yg-space-3, 0.75rem);
+}
+
+.app-heading h2 {
+  margin: 0;
+}
+
+.app-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--yg-space-4, 1rem);
+}
+
+.app-card-inner {
+  display: grid;
+  gap: var(--yg-space-2, 0.5rem);
+}
+
+.app-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--yg-space-2, 0.5rem);
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--yg-font-size-sm, 0.875rem);
+}
+
+.app-notice {
+  padding: var(--yg-space-3, 0.75rem) var(--yg-space-4, 1rem);
+  border-radius: var(--yg-radius-md, 0.75rem);
+  background: var(--yg-exchange-bg, #ffefd0);
+  color: var(--yg-exchange-text, #5a3d00);
+  border: 1px solid #f0cf8c;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--yg-space-2, 0.5rem);
+}
+
+.app-form {
+  display: grid;
+  gap: var(--yg-space-3, 0.75rem);
+}
+
+.app-form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--yg-space-3, 0.75rem);
+}
+
+.app-select-label {
+  display: grid;
+  gap: 0.35rem;
+  font-size: var(--yg-font-size-sm, 0.875rem);
+  font-weight: var(--yg-font-weight-medium, 500);
+}
+
+.app-select {
+  height: var(--yg-control-height-md, 2.75rem);
+  padding: 0 0.75rem;
+  border: 1px solid var(--yg-border-field, #cfc8bb);
+  border-radius: var(--yg-radius-sm, 0.5rem);
+  background: var(--yg-surface, #fff);
+  color: var(--yg-text, #1b1b1f);
+}
+
+.app-error {
+  color: var(--yg-danger-text, #9e2f23);
+  margin: 0;
+  font-size: var(--yg-font-size-sm, 0.875rem);
+}
+
+.app-messaging-shell {
+  max-width: 720px;
+  margin: 0 auto;
+  width: 100%;
+  border-radius: var(--yg-radius-lg, 1.25rem);
+  overflow: hidden;
+  border: 1px solid var(--yg-border, #e4ded3);
+  background: var(--yg-surface, #fff);
+}
+
+.app-footer {
+  margin-top: var(--yg-space-6, 1.5rem);
+  padding-top: var(--yg-space-4, 1rem);
+  border-top: 1px solid var(--yg-border, #e4ded3);
+  display: grid;
+  gap: var(--yg-space-3, 0.75rem);
+}
+
+.app-footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--yg-space-3, 0.75rem);
+}
+
+.app-footer-brand {
+  color: var(--yg-primary, #b4411f);
+  font-size: 1rem;
+}
+
+.app-footer-tagline {
+  margin: 0.25rem 0 0;
+  color: var(--yg-text-secondary, #5b5b63);
+  font-size: var(--yg-font-size-sm, 0.875rem);
+}
+
+.app-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--yg-space-3, 0.75rem);
+}
+
+.app-footer-link {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--yg-text-secondary, #5b5b63);
+  font-size: var(--yg-font-size-sm, 0.875rem);
+  cursor: pointer;
+}
+
+.app-footer-link:hover {
+  color: var(--yg-primary, #b4411f);
+}
+
+.app-footer-copy {
+  margin: 0;
+  color: var(--yg-text-secondary, #5b5b63);
+  font-size: var(--yg-font-size-xs, 0.75rem);
+}
+
+/* Bridge Y4 messaging placeholder classes to D1 design tokens */
+.yg-input {
+  border: 1px solid var(--yg-border-field, #cfc8bb);
+  border-radius: var(--yg-radius-sm, 0.5rem);
+  padding: 0.625rem 0.75rem;
+  font-size: 1rem;
+  background: var(--yg-surface, #fff);
+  color: var(--yg-text, #1b1b1f);
+}
+
+.yg-badge:not(.yg-badge--medium):not(.yg-badge--small) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--yg-primary, #b4411f);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Give Y4 messaging buttons without a size modifier D1 medium button sizing */
+.yg-button:not(.yg-button--small):not(.yg-button--medium):not(.yg-button--large) {
+  min-height: var(--yg-control-height-md, 2.75rem);
+  padding: var(--yg-space-3, 0.75rem) var(--yg-space-5, 1.25rem);
+  font-size: var(--yg-font-size-md, 1rem);
+}
