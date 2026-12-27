@@ -23,7 +23,9 @@ from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from sqlalchemy.orm import Session
 
-from .errors import MessagingError, NotAuthenticated
+from app.core.security import require_user
+
+from .errors import MessagingError
 
 
 class CurrentUser(Protocol):
@@ -32,14 +34,7 @@ class CurrentUser(Protocol):
     id: int
 
 
-def current_user() -> CurrentUser:
-    """Placeholder for ``require_user`` (N2).
-
-    Until the users module publishes its dependency, every protected messaging
-    endpoint answers 401. Tests replace this dependency through
-    ``app.dependency_overrides``.
-    """
-    raise NotAuthenticated()
+current_user = require_user
 
 
 @contextmanager

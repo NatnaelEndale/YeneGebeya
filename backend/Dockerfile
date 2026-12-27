@@ -5,6 +5,7 @@ COPY backend/pyproject.toml backend/pyproject.toml
 COPY backend/app backend/app
 COPY backend/alembic.ini backend/alembic.ini
 COPY backend/alembic backend/alembic
+COPY backend/seed.py backend/seed.py
 COPY database database
 RUN python -m pip install --no-cache-dir ./backend
 

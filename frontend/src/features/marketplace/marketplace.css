@@ -1,0 +1,199 @@
+.mp-page {
+  display: grid;
+  gap: var(--yg-space-4, 1rem);
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.mp-search-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--yg-space-2, 0.5rem);
+  align-items: flex-end;
+}
+
+.mp-search-input {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.mp-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--yg-space-2, 0.5rem);
+  align-items: center;
+}
+
+.mp-pill {
+  appearance: none;
+  border: 1px solid var(--yg-border, #e4ded3);
+  background: var(--yg-surface, #fff);
+  color: var(--yg-text, #1b1b1f);
+  border-radius: var(--yg-radius-pill, 999px);
+  padding: 0.4rem 0.95rem;
+  font-size: var(--yg-font-size-sm, 0.875rem);
+  font-weight: var(--yg-font-weight-medium, 500);
+  cursor: pointer;
+}
+
+.mp-pill--active {
+  background: var(--yg-text, #1b1b1f);
+  border-color: var(--yg-text, #1b1b1f);
+  color: #fff;
+}
+
+.mp-cat-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.9rem;
+  font-size: var(--yg-font-size-sm, 0.875rem);
+  color: var(--yg-text-secondary, #5b5b63);
+}
+
+.mp-cat-link {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
+.mp-cat-link--active {
+  color: var(--yg-primary, #b4411f);
+  font-weight: var(--yg-font-weight-semibold, 600);
+}
+
+.mp-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--yg-space-3, 0.75rem);
+  padding: var(--yg-space-4, 1rem);
+  background: var(--yg-surface, #fff);
+  border: 1px solid var(--yg-border, #e4ded3);
+  border-radius: var(--yg-radius-md, 0.75rem);
+}
+
+.mp-filter-field {
+  display: grid;
+  gap: 0.35rem;
+  font-size: var(--yg-font-size-sm, 0.875rem);
+  font-weight: var(--yg-font-weight-medium, 500);
+}
+
+.mp-select {
+  height: var(--yg-control-height-md, 2.75rem);
+  padding: 0 0.75rem;
+  border: 1px solid var(--yg-border-field, #cfc8bb);
+  border-radius: var(--yg-radius-sm, 0.5rem);
+  background: var(--yg-surface, #fff);
+  color: var(--yg-text, #1b1b1f);
+}
+
+.mp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--yg-space-4, 1rem);
+}
+
+.mp-card-body {
+  display: grid;
+  gap: var(--yg-space-2, 0.5rem);
+}
+
+.mp-thumb {
+  width: 100%;
+  height: 160px;
+  object-fit: cover;
+  border-radius: var(--yg-radius-sm, 0.5rem);
+  background: var(--yg-border-alt, #ece7dc);
+}
+
+.mp-thumb-placeholder {
+  width: 100%;
+  height: 120px;
+  border-radius: var(--yg-radius-sm, 0.5rem);
+  background: var(--yg-border-alt, #ece7dc);
+  color: var(--yg-text-secondary, #5b5b63);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--yg-font-size-sm, 0.875rem);
+}
+
+.mp-card-title {
+  margin: 0;
+  font-size: var(--yg-font-size-md, 1rem);
+  line-height: 1.3;
+}
+
+.mp-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--yg-space-2, 0.5rem);
+  font-size: var(--yg-font-size-sm, 0.875rem);
+  color: var(--yg-text-secondary, #5b5b63);
+}
+
+.mp-card-price {
+  color: var(--yg-text, #1b1b1f);
+  font-weight: var(--yg-font-weight-semibold, 600);
+}
+
+.mp-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--yg-space-3, 0.75rem);
+  align-items: center;
+  justify-content: center;
+}
+
+.mp-detail-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--yg-space-2, 0.5rem);
+}
+
+.mp-detail-img {
+  width: 100%;
+  max-height: 360px;
+  object-fit: cover;
+  border-radius: var(--yg-radius-md, 0.75rem);
+  background: var(--yg-border-alt, #ece7dc);
+}
+
+.mp-detail-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--yg-space-2, 0.5rem);
+  align-items: center;
+}
+
+.mp-owner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--yg-space-3, 0.75rem);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--yg-space-2, 0.5rem);
+  align-items: center;
+}
+
+.mp-error {
+  color: var(--yg-danger-text, #9e2f23);
+  margin: 0;
+}
+
+.mp-muted {
+  color: var(--yg-text-secondary, #5b5b63);
+  font-size: var(--yg-font-size-sm, 0.875rem);
+  margin: 0;
+}
