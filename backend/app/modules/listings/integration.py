@@ -19,16 +19,16 @@ from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from sqlalchemy.orm import Session
 
-from .errors import ListingError, NotAuthenticated
+from app.core.security import require_user
+
+from .errors import ListingError
 
 
 class CurrentUser(Protocol):
     id: int
 
 
-def current_user() -> CurrentUser:
-    """Answers 401 until N2 is merged. Tests override this dependency."""
-    raise NotAuthenticated()
+current_user = require_user
 
 
 @contextmanager

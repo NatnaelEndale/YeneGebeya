@@ -14,8 +14,11 @@ and never commit (NFR-RE-03).
 from decimal import Decimal
 from typing import Final
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, or_, select, text, update
 from sqlalchemy.orm import Session
+
+from app.core import storage
+from app.modules.messaging.service import notify
 
 from . import refs
 from .errors import (
@@ -26,8 +29,9 @@ from .errors import (
     ListingReserved,
     WrongListingType,
 )
+from .images import process_upload
 from .integration import media_url
-from .models import Listing
+from .models import Listing, ListingImage
 from .schemas import (
     ImageOut,
     ListingCard,
@@ -326,3 +330,127 @@ def list_my_listings(
         for item, area, category, thumb_path in rows
     ]
     return cards, total
+
+
+def delete_listing(db: Session, user_id: int, listing_id: int) -> None:
+    """Soft-delete a listing, closing pending proposals/interests and notifying users."""
+    listing = _lock_own_listing(db, user_id, listing_id)
+    if listing.status == "reserved":
+        raise ListingReserved()
+
+    listing.removed = True
+
+    # Close pending exchange proposals involving this listing and notify proposers/owners.
+    proposals = db.execute(
+        text(
+            """
+            SELECT DISTINCT ep.id, ep.proposer_id, tl.owner_id AS target_owner_id
+            FROM exchange_proposals ep
+            JOIN listings tl ON tl.id = ep.target_listing_id
+            LEFT JOIN exchange_offer_items eoi ON eoi.proposal_id = ep.id
+            WHERE ep.status = 'pending'
+              AND (ep.target_listing_id = :lid OR eoi.listing_id = :lid)
+            """
+        ),
+        {"lid": listing_id},
+    ).all()
+
+    if proposals:
+        proposal_ids = [row.id for row in proposals]
+        db.execute(
+            text(
+                "UPDATE exchange_proposals SET status = 'closed' WHERE id = ANY(:ids)"
+            ),
+            {"ids": proposal_ids},
+        )
+        for row in proposals:
+            for recipient in {row.proposer_id, row.target_owner_id}:
+                if recipient != user_id:
+                    notify(
+                        db,
+                        user_id=int(recipient),
+                        type="exchange_closed",
+                        link=f"/exchanges/{row.id}",
+                    )
+
+    # Close giveaway interests and notify interested users.
+    interested_users = db.scalars(
+        select(refs.giveaway_interests.c.user_id).where(
+            refs.giveaway_interests.c.listing_id == listing_id
+        )
+    ).all()
+    if interested_users:
+        db.execute(
+            delete(refs.giveaway_interests).where(
+                refs.giveaway_interests.c.listing_id == listing_id
+            )
+        )
+        for uid in interested_users:
+            if uid != user_id:
+                notify(
+                    db,
+                    user_id=int(uid),
+                    type="content_removed",
+                    link=f"/listings/{listing_id}",
+                )
+
+    db.flush()
+
+
+def upload_listing_image(
+    db: Session, user_id: int, listing_id: int, upload
+) -> ImageOut:
+    """Attach up to 5 validated, resized images to an owner's listing (L2)."""
+    listing = _lock_own_listing(db, user_id, listing_id)
+    existing_count = int(
+        db.scalar(
+            select(func.count())
+            .select_from(ListingImage)
+            .where(ListingImage.listing_id == listing.id)
+        )
+        or 0
+    )
+    if existing_count >= 5:
+        raise InvalidInput("A listing can have at most 5 images.")
+
+    file_path, thumb_path = process_upload(upload)
+    image = ListingImage(
+        listing_id=listing.id,
+        file_path=file_path,
+        thumb_path=thumb_path,
+        position=existing_count + 1,
+    )
+    db.add(image)
+    db.flush()
+    return ImageOut(
+        id=image.id,
+        url=media_url(image.file_path) or "",
+        thumb_url=media_url(image.thumb_path) or "",
+        position=image.position,
+    )
+
+
+def delete_listing_image(
+    db: Session, user_id: int, listing_id: int, image_id: int
+) -> None:
+    """Delete one listing image and re-number positions 1..N."""
+    _lock_own_listing(db, user_id, listing_id)
+    image = db.get(ListingImage, image_id)
+    if image is None or image.listing_id != listing_id:
+        raise ListingNotFound("Listing image not found.")
+
+    old_file, old_thumb = image.file_path, image.thumb_path
+    db.delete(image)
+    db.flush()
+
+    remaining = db.scalars(
+        select(ListingImage)
+        .where(ListingImage.listing_id == listing_id)
+        .order_by(ListingImage.position.asc(), ListingImage.id.asc())
+    ).all()
+    for idx, item in enumerate(remaining, start=1):
+        item.position = idx
+    db.flush()
+
+    storage.delete_path(old_file)
+    storage.delete_path(old_thumb)

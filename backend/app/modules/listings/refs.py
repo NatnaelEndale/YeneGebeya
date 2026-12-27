@@ -22,4 +22,8 @@ listing_images = table(
     column("thumb_path"),
     column("position"),
 )
-giveaway_interests = table("giveaway_interests", column("listing_id"))
+giveaway_interests = table(
+    "giveaway_interests",
+    column("listing_id"),
+    column("user_id"),
+)

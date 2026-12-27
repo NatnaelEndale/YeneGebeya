@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, File, Query, Response, UploadFile, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -12,6 +12,7 @@ from .integration import CurrentUser, EnvelopeRoute, current_user, transaction
 from .schemas import (
     CloseIn,
     ErrorResponse,
+    ImageOut,
     ListingCard,
     ListingCreate,
     ListingDetail,
@@ -91,3 +92,43 @@ def list_my_listings(
 ) -> Page[ListingCard]:
     items, total = service.list_my_listings(db, user.id, status_filter, page, page_size)
     return Page[ListingCard](items=items, page=page, page_size=page_size, total=total)
+
+
+@router.delete(
+    "/listings/{listing_id}",
+    operation_id="delete_listing",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def delete_listing(db: Db, user: User, listing_id: int) -> Response:
+    with transaction(db):
+        service.delete_listing(db, user.id, listing_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/listings/{listing_id}/images",
+    operation_id="upload_listing_image",
+    status_code=status.HTTP_201_CREATED,
+    response_model=ImageOut,
+)
+def upload_listing_image(
+    db: Db,
+    user: User,
+    listing_id: int,
+    file: Annotated[UploadFile, File(description="JPEG, PNG, or WebP, max 5 MB")],
+) -> ImageOut:
+    with transaction(db):
+        return service.upload_listing_image(db, user.id, listing_id, file)
+
+
+@router.delete(
+    "/listings/{listing_id}/images/{image_id}",
+    operation_id="delete_listing_image",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def delete_listing_image(
+    db: Db, user: User, listing_id: int, image_id: int
+) -> Response:
+    with transaction(db):
+        service.delete_listing_image(db, user.id, listing_id, image_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

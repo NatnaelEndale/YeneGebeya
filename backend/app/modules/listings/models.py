@@ -15,6 +15,7 @@ from sqlalchemy import (
     FetchedValue,
     Integer,
     Numeric,
+    SmallInteger,
     String,
     Text,
     func,
@@ -56,3 +57,13 @@ class Listing(ListingsBase):
         server_default=func.now(),
         server_onupdate=FetchedValue(),
     )
+
+
+class ListingImage(ListingsBase):
+    __tablename__ = "listing_images"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    listing_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    file_path: Mapped[str] = mapped_column(Text, nullable=False)
+    thumb_path: Mapped[str] = mapped_column(Text, nullable=False)
+    position: Mapped[int] = mapped_column(SmallInteger, nullable=False)
