@@ -22,8 +22,14 @@ from app.core.security import (
     create_access_token,
     hash_password,
     require_user,
-    verify_password,
 )
+from app.modules.users.errors import (
+    AccountLockedError,
+    AccountSuspendedError,
+    InvalidCredentialsError,
+)
+from app.modules.users.security import validate_password
+from app.modules.users.service import authenticate_user
 
 router = APIRouter(tags=["auth and users"])
 
@@ -72,14 +78,22 @@ class RegisterIn(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
     full_name: str = Field(min_length=2, max_length=100)
-    email: str = Field(min_length=3, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    email: str = Field(
+        min_length=3,
+        max_length=254,
+        pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$",
+    )
     password: str = Field(min_length=8, max_length=64)
 
 
 class LoginIn(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
-    email: str = Field(min_length=3, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    email: str = Field(
+        min_length=3,
+        max_length=254,
+        pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$",
+    )
     password: str
 
 
@@ -135,7 +149,11 @@ def list_areas(db: Db) -> list[AreaOut]:
     return [AreaOut(id=row.id, name=row.name) for row in rows]
 
 
-@router.get("/categories", operation_id="list_categories", response_model=list[CategoryOut])
+@router.get(
+    "/categories",
+    operation_id="list_categories",
+    response_model=list[CategoryOut],
+)
 def list_categories(db: Db) -> list[CategoryOut]:
     rows = db.execute(
         text("SELECT id, name FROM categories WHERE is_active = TRUE ORDER BY id")
@@ -150,16 +168,16 @@ def list_categories(db: Db) -> list[CategoryOut]:
     response_model=AuthResponseOut,
 )
 def register(db: Db, payload: RegisterIn) -> AuthResponseOut:
-    has_letter = any(ch.isalpha() for ch in payload.password)
-    has_digit = any(ch.isdigit() for ch in payload.password)
-    if not (has_letter and has_digit):
+    try:
+        validate_password(payload.password)
+    except ValueError as exc:
         raise HTTPException(
             status_code=422,
             detail={
-                "code": "VALIDATION_ERROR",
-                "message": "Password must include at least one letter and one number.",
+                "code": "WEAK_PASSWORD",
+                "message": str(exc),
             },
-        )
+        ) from exc
     display_name = payload.full_name.strip()[:50]
     pw_hash = hash_password(payload.password)
     try:
@@ -179,15 +197,15 @@ def register(db: Db, payload: RegisterIn) -> AuthResponseOut:
             },
         ).scalar_one()
         db.commit()
-    except IntegrityError:
+    except IntegrityError as exc:
         db.rollback()
         raise HTTPException(
             status_code=409,
             detail={
-                "code": "EMAIL_EXISTS",
+                "code": "EMAIL_TAKEN",
                 "message": "An account with this email already exists.",
             },
-        )
+        ) from exc
     token, expires_in = create_access_token(int(user_id))
     return AuthResponseOut(
         token=token,
@@ -198,33 +216,26 @@ def register(db: Db, payload: RegisterIn) -> AuthResponseOut:
 
 @router.post("/auth/login", operation_id="login", response_model=AuthResponseOut)
 def login(db: Db, payload: LoginIn) -> AuthResponseOut:
-    row = db.execute(
-        text(
-            "SELECT id, password_hash, status FROM users WHERE email = :email"
-        ),
-        {"email": payload.email.lower()},
-    ).one_or_none()
-    if row is None or not verify_password(payload.password, row.password_hash):
+    try:
+        user = authenticate_user(db, payload.email, payload.password)
+    except InvalidCredentialsError as exc:
+        db.commit()
         raise HTTPException(
-            status_code=401,
-            detail={
-                "code": "INVALID_CREDENTIALS",
-                "message": "Invalid email or password.",
-            },
-        )
-    if row.status == "suspended":
+            status_code=exc.status_code,
+            detail={"code": exc.code, "message": exc.message},
+        ) from exc
+    except (AccountLockedError, AccountSuspendedError) as exc:
+        db.rollback()
         raise HTTPException(
-            status_code=403,
-            detail={
-                "code": "USER_SUSPENDED",
-                "message": "This account is suspended.",
-            },
-        )
-    token, expires_in = create_access_token(int(row.id))
+            status_code=exc.status_code,
+            detail={"code": exc.code, "message": exc.message},
+        ) from exc
+    db.commit()
+    token, expires_in = create_access_token(int(user.id), user.token_version)
     return AuthResponseOut(
         token=token,
         expires_in=expires_in,
-        user=_build_me(db, int(row.id)),
+        user=_build_me(db, int(user.id)),
     )
 
 
@@ -233,7 +244,12 @@ def login(db: Db, payload: LoginIn) -> AuthResponseOut:
     operation_id="logout",
     status_code=status.HTTP_204_NO_CONTENT,
 )
-def logout() -> Response:
+def logout(db: Db, user: User) -> Response:
+    db.execute(
+        text("UPDATE users SET token_version = token_version + 1 WHERE id = :uid"),
+        {"uid": user.id},
+    )
+    db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

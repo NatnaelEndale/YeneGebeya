@@ -77,6 +77,8 @@ def test_migration_upgrades_and_downgrades_failed_login_window_start(
     assert "failed_login_window_start" in cols
     assert cols["failed_login_window_start"]["nullable"] is True
     assert cols["failed_login_window_start"]["type"].timezone is True
+    assert "token_version" in cols
+    assert cols["token_version"]["nullable"] is False
 
     _run_alembic("downgrade", "20261220_0001", database_url=TEST_DATABASE_URL)
     cols_after_down = _user_column_map(pg_engine)

@@ -40,6 +40,13 @@ class AuthenticatedUser:
     id: int
     role: str
     status: str
+    token_version: int = 0
+
+
+@dataclass(frozen=True)
+class AccessTokenClaims:
+    user_id: int
+    token_version: int
 
 
 def hash_password(password: str) -> str:
@@ -62,12 +69,19 @@ def _b64url_decode(segment: str) -> bytes:
     return base64.urlsafe_b64decode(segment + padding)
 
 
-def create_access_token(user_id: int) -> tuple[str, int]:
+def create_access_token(user_id: int, token_version: int = 0) -> tuple[str, int]:
     expires_in = max(60, min(86400, auth_settings.jwt_expire_hours * 3600))
     now = int(time.time())
     header = _b64url_encode(json.dumps({"alg": "HS256", "typ": "JWT"}).encode())
     payload = _b64url_encode(
-        json.dumps({"sub": str(user_id), "iat": now, "exp": now + expires_in}).encode()
+        json.dumps(
+            {
+                "sub": str(user_id),
+                "iat": now,
+                "exp": now + expires_in,
+                "ver": token_version,
+            }
+        ).encode()
     )
     signing_input = f"{header}.{payload}".encode("ascii")
     sig = hmac.new(
@@ -78,7 +92,7 @@ def create_access_token(user_id: int) -> tuple[str, int]:
     return f"{header}.{payload}.{_b64url_encode(sig)}", expires_in
 
 
-def decode_access_token(token: str) -> int | None:
+def decode_access_token_claims(token: str) -> AccessTokenClaims | None:
     parts = token.split(".")
     if len(parts) != 3:
         return None
@@ -94,11 +108,22 @@ def decode_access_token(token: str) -> int | None:
         if not hmac.compare_digest(actual_sig, expected_sig):
             return None
         payload = json.loads(_b64url_decode(payload_b64))
-        if int(payload.get("exp", 0)) < int(time.time()):
+        if int(payload.get("exp", 0)) <= int(time.time()):
             return None
-        return int(payload["sub"])
-    except (ValueError, KeyError, TypeError, json.JSONDecodeError):
+        token_version = int(payload.get("ver", 0))
+        if token_version < 0:
+            return None
+        return AccessTokenClaims(
+            user_id=int(payload["sub"]),
+            token_version=token_version,
+        )
+    except (ValueError, KeyError, TypeError, OverflowError, json.JSONDecodeError):
         return None
+
+
+def decode_access_token(token: str) -> int | None:
+    claims = decode_access_token_claims(token)
+    return claims.user_id if claims else None
 
 
 def _extract_bearer(request: Request) -> str | None:
@@ -113,12 +138,17 @@ def _extract_bearer(request: Request) -> str | None:
 
 def _load_user(db: Session, user_id: int) -> AuthenticatedUser | None:
     row = db.execute(
-        text("SELECT id, role, status FROM users WHERE id = :uid"),
+        text("SELECT id, role, status, token_version FROM users WHERE id = :uid"),
         {"uid": user_id},
     ).one_or_none()
     if row is None:
         return None
-    return AuthenticatedUser(id=int(row.id), role=row.role, status=row.status)
+    return AuthenticatedUser(
+        id=int(row.id),
+        role=row.role,
+        status=row.status,
+        token_version=int(row.token_version),
+    )
 
 
 def optional_user(
@@ -128,11 +158,15 @@ def optional_user(
     token = _extract_bearer(request)
     if not token:
         return None
-    uid = decode_access_token(token)
-    if uid is None:
+    claims = decode_access_token_claims(token)
+    if claims is None:
         return None
-    user = _load_user(db, uid)
-    if user is None or user.status != "active":
+    user = _load_user(db, claims.user_id)
+    if (
+        user is None
+        or user.status != "active"
+        or user.token_version != claims.token_version
+    ):
         return None
     return user
 
@@ -147,21 +181,29 @@ def require_user(
             status_code=401,
             detail={"code": "UNAUTHORIZED", "message": "Please sign in to continue."},
         )
-    uid = decode_access_token(token)
-    if uid is None:
+    claims = decode_access_token_claims(token)
+    if claims is None:
         raise HTTPException(
             status_code=401,
             detail={"code": "UNAUTHORIZED", "message": "Invalid or expired session."},
         )
-    user = _load_user(db, uid)
+    user = _load_user(db, claims.user_id)
     if user is None:
         raise HTTPException(
             status_code=401,
             detail={"code": "UNAUTHORIZED", "message": "Please sign in to continue."},
         )
+    if user.token_version != claims.token_version:
+        raise HTTPException(
+            status_code=401,
+            detail={"code": "UNAUTHORIZED", "message": "Invalid or expired session."},
+        )
     if user.status == "suspended":
         raise HTTPException(
             status_code=403,
-            detail={"code": "USER_SUSPENDED", "message": "This account is suspended."},
+            detail={
+                "code": "ACCOUNT_SUSPENDED",
+                "message": "This account is suspended.",
+            },
         )
     return user

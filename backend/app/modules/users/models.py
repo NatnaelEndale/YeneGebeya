@@ -60,6 +60,11 @@ class User(UsersBase):
         nullable=False,
         server_default=text("0"),
     )
+    token_version: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        server_default=text("0"),
+    )
     locked_until: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True)
     )

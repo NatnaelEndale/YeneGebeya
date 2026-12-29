@@ -1,6 +1,7 @@
 
 import pytest
 
+from app.core.security import hash_password as core_hash_password
 from app.modules.users.security import (
     hash_password,
     validate_password,
@@ -66,3 +67,9 @@ def test_verify_password_rejects_incorrect_password():
 
 def test_verify_password_rejects_malformed_hash():
     assert verify_password("SecurePass123", "not-a-valid-hash") is False
+
+
+def test_module_auth_verifier_accepts_hashes_created_by_live_auth_routes():
+    password_hash = core_hash_password("SecurePass123")
+
+    assert verify_password("SecurePass123", password_hash) is True

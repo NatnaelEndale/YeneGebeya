@@ -59,6 +59,7 @@ def _make_user(
         failed_login_count=failed_login_count,
         failed_login_window_start=failed_login_window_start,
         locked_until=locked_until,
+        token_version=0,
     )
 
 

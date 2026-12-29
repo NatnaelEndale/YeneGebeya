@@ -219,7 +219,9 @@ export default function App() {
   const [notice, setNotice] = useState("");
 
   const handleSignOut = useCallback(() => {
-    apiJson("POST", "/auth/logout").catch(() => {});
+    const logoutRequest = currentToken
+      ? apiJson("POST", "/auth/logout")
+      : Promise.resolve();
     currentToken = null;
     writeStoredToken(null);
     setToken(null);
@@ -234,6 +236,13 @@ export default function App() {
     ) {
       setView("browse");
     }
+    logoutRequest
+      .then(() => setNotice("You have signed out."))
+      .catch((err) =>
+        setNotice(
+          `Signed out on this device, but the server could not invalidate the session: ${err.message}`,
+        ),
+      );
   }, [view]);
 
   useEffect(() => {

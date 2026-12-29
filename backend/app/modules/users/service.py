@@ -8,6 +8,7 @@ from functools import lru_cache
 
 from sqlalchemy.orm import Session
 
+from app.core.security import hash_password as hash_bcrypt_password
 from app.modules.users.errors import (
     AccountLockedError,
     AccountSuspendedError,
@@ -15,7 +16,7 @@ from app.modules.users.errors import (
 )
 from app.modules.users.models import User
 from app.modules.users.repository import get_user_by_email_for_update
-from app.modules.users.security import hash_password, verify_password
+from app.modules.users.security import verify_password
 
 MAX_FAILED_LOGIN_ATTEMPTS = 5
 FAILED_LOGIN_WINDOW = timedelta(minutes=15)
@@ -24,8 +25,8 @@ LOGIN_LOCK_DURATION = timedelta(minutes=15)
 
 @lru_cache(maxsize=1)
 def _dummy_password_hash() -> str:
-    # Matches the configured Argon2id cost so missing emails take similar time.
-    return hash_password("timing-normalization-placeholder-1")
+    # Match the bcrypt work factor used by the live registration route.
+    return hash_bcrypt_password("timing-normalization-placeholder-1")
 
 
 def _utc_now(now: datetime | None) -> datetime:

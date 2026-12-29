@@ -1,12 +1,25 @@
 
-"""Password validation and secure password hashing."""
+"""Password validation and hashing shared with the authentication routes."""
 
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 
-# Argon2id is the default algorithm used by PasswordHasher.
-# Its default parameters include a random salt for each password.
+from app.core.security import verify_password as _bcrypt_verify_password
+
 password_hasher = PasswordHasher()
+
+
+def hash_password(password: str) -> str:
+    return password_hasher.hash(password)
+
+
+def verify_password(password: str, password_hash: str) -> bool:
+    if password_hash.startswith("$argon2"):
+        try:
+            return password_hasher.verify(password_hash, password)
+        except (InvalidHashError, VerificationError):
+            return False
+    return _bcrypt_verify_password(password, password_hash)
 
 
 def validate_password(password: str) -> None:
@@ -26,20 +39,3 @@ def validate_password(password: str) -> None:
 
     if not any(char.isdigit() for char in password):
         raise ValueError("Password must contain at least one number.")
-
-
-def hash_password(password: str) -> str:
-    """Hash a plaintext password using Argon2id."""
-    return password_hasher.hash(password)
-
-
-def verify_password(password: str, password_hash: str) -> bool:
-    """Verify a plaintext password against its stored hash.
-
-    Returns False when the password is incorrect or the stored hash
-    is invalid.
-    """
-    try:
-        return password_hasher.verify(password_hash, password)
-    except (InvalidHashError, VerificationError):
-        return False
